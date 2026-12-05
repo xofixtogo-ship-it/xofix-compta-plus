@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Lock, Mail, Eye, EyeOff, ArrowRight, Shield } from 'lucide-react'
+import { Lock, Mail, Eye, EyeOff, ArrowRight } from 'lucide-react'
 import Particles from '../components/Particles'
 import { signIn } from '../lib/backend'
 import { isSupabaseConfigured } from '../lib/supabase'
@@ -52,7 +52,7 @@ export default function LoginPage({ onLogin }: Props) {
             transition={{ delay: 0.2 }}
             className="inline-flex items-center justify-center w-16 h-16 rounded-2xl glass-strong mb-4 shadow-glow-cyan"
           >
-            <Shield className="w-8 h-8 text-cyan-400" />
+            <img src="/xofix-logo.svg" alt="Logo XOFIX" className="h-full w-full" />
           </motion.div>
           <h1 className="text-3xl font-bold tracking-tight">
             <span className="text-gradient">XOFIX</span>

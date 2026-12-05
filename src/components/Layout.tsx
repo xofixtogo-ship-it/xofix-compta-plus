@@ -48,7 +48,7 @@ export default function Layout({ user, children, activeTab, onTabChange, onLogou
       <aside className="hidden md:flex flex-col w-64 glass border-r border-white/5 p-4">
         <div className="flex items-center gap-3 px-2 mb-8">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-cyan-600 flex items-center justify-center shadow-glow-cyan">
-            <span className="font-bold text-navy-950 text-sm">XO</span>
+            <img src="/xofix-logo.svg" alt="Logo XOFIX" className="h-full w-full rounded-xl" />
           </div>
           <div>
             <p className="font-semibold text-sm leading-tight">XOFIX Compta +</p>
@@ -101,7 +101,7 @@ export default function Layout({ user, children, activeTab, onTabChange, onLogou
         <header className="md:hidden glass border-b border-white/5 px-4 py-3 flex items-center justify-between sticky top-0 z-20">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-cyan-600 flex items-center justify-center">
-              <span className="font-bold text-navy-950 text-xs">XO</span>
+              <img src="/xofix-logo.svg" alt="Logo XOFIX" className="h-full w-full rounded-lg" />
             </div>
             <span className="font-semibold text-sm">XOFIX</span>
           </div>
