@@ -1,14 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import LoginPage from './pages/LoginPage'
 import Layout from './components/Layout'
 import CaissePage from './pages/CaissePage'
 import DashboardPage from './pages/DashboardPage'
 import ComptesPage from './pages/ComptesPage'
+import ProductsPage from './pages/ProductsPage'
+import StockPage from './pages/StockPage'
 import OfflineStatus from './components/OfflineStatus'
-import type { User } from './lib/mockData'
+import { getProfile, signOut } from './lib/backend'
+import { isSupabaseConfigured, supabase } from './lib/supabase'
+import type { User } from './lib/types'
 import { Package, Users, Store, FileText, Settings, Lock } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
-function Placeholder({ title, icon: Icon, desc }: { title: string; icon: any; desc: string }) {
+function Placeholder({ title, icon: Icon, desc }: { title: string; icon: LucideIcon; desc: string }) {
   return (
     <div className="max-w-lg mx-auto text-center py-20">
       <div className="w-16 h-16 mx-auto rounded-2xl glass-strong flex items-center justify-center mb-4">
@@ -16,7 +21,7 @@ function Placeholder({ title, icon: Icon, desc }: { title: string; icon: any; de
       </div>
       <h2 className="text-xl font-bold mb-2">{title}</h2>
       <p className="text-sm text-slate-400">{desc}</p>
-      <p className="text-xs text-slate-600 mt-4">Module prêt pour connexion backend</p>
+      <p className="text-xs text-amber-400 mt-4">Module non activé — ne pas utiliser pour des opérations réelles</p>
     </div>
   )
 }
@@ -39,16 +44,77 @@ function StockBlocked() {
 export default function App() {
   const [user, setUser] = useState<User | null>(null)
   const [activeTab, setActiveTab] = useState('')
+  const [loadingSession, setLoadingSession] = useState(isSupabaseConfigured)
+  const [sessionError, setSessionError] = useState('')
+
+  useEffect(() => {
+    if (!supabase) return
+
+    let active = true
+    const loadProfile = async (userId: string) => {
+      try {
+        const profile = await getProfile(userId)
+        if (active) {
+          setUser(profile)
+          setActiveTab(profile.role === 'caissier' ? 'caisse' : 'dashboard')
+          setSessionError('')
+        }
+      } catch (error) {
+        if (active) setSessionError(error instanceof Error ? error.message : 'Session invalide.')
+      } finally {
+        if (active) setLoadingSession(false)
+      }
+    }
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return
+      if (error) {
+        setSessionError(error.message)
+        setLoadingSession(false)
+      } else if (data.session) {
+        void loadProfile(data.session.user.id)
+      } else {
+        setLoadingSession(false)
+      }
+    })
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return
+      if (!session) {
+        setUser(null)
+        setActiveTab('')
+        setLoadingSession(false)
+        return
+      }
+      window.setTimeout(() => void loadProfile(session.user.id), 0)
+    })
+
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+  }, [])
 
   const handleLogin = (u: User) => {
     setUser(u)
+    setSessionError('')
     if (u.role === 'caissier') setActiveTab('caisse')
     else setActiveTab('dashboard')
   }
 
-  const handleLogout = () => {
-    setUser(null)
-    setActiveTab('')
+  const handleLogout = async () => {
+    try {
+      await signOut()
+      setUser(null)
+      setActiveTab('')
+      setSessionError('')
+    } catch (error) {
+      setSessionError(error instanceof Error ? error.message : 'La déconnexion a échoué.')
+    }
+  }
+
+  if (loadingSession) {
+    return <div className="min-h-dvh flex items-center justify-center text-sm text-slate-400">Chargement de la session…</div>
   }
 
   if (!user) {
@@ -56,6 +122,11 @@ export default function App() {
       <>
         <OfflineStatus />
         <LoginPage onLogin={handleLogin} />
+        {sessionError && (
+          <div role="alert" className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-lg rounded-xl border border-rose-500/30 bg-rose-950/90 p-3 text-center text-sm text-rose-200">
+            {sessionError}
+          </div>
+        )}
       </>
     )
   }
@@ -68,15 +139,15 @@ export default function App() {
   const renderContent = () => {
     switch (activeTab) {
       case 'caisse':
-        return <CaissePage />
+        return <CaissePage user={user} />
       case 'dashboard':
         return <DashboardPage user={user} />
       case 'stock':
         return canDoStockEntry
-          ? <Placeholder title="Entrée de stock" icon={Package} desc="Scan, photo, OCR, embeddings et note de provenance — fonctionne offline" />
+          ? <StockPage user={user} />
           : <StockBlocked />
       case 'produits':
-        return <Placeholder title="Gestion des produits" icon={Package} desc="Modification des fiches, photos, descriptions et embeddings" />
+        return <ProductsPage user={user} />
       case 'analytics':
         return <DashboardPage user={user} />
       case 'alertes':
@@ -84,7 +155,7 @@ export default function App() {
       case 'boutiques':
         return <Placeholder title="Gestion des boutiques" icon={Store} desc="Création, logo, coordonnées, en-tête de facture" />
       case 'comptes':
-        return <ComptesPage />
+        return <ComptesPage user={user} />
       case 'compta':
         return <Placeholder title="Comptabilité" icon={FileText} desc="Journaux, bilans, valorisation stock, corrections manuelles" />
       case 'audit':

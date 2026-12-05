@@ -4,7 +4,7 @@ import {
   LayoutDashboard, ShoppingCart, Package, BarChart3, 
   Users, Settings, LogOut, Bell, Store
 } from 'lucide-react'
-import type { User, Role } from '../lib/mockData'
+import type { User, Role } from '../lib/types'
 import { cn } from '../lib/utils'
 
 interface Props {
@@ -15,7 +15,7 @@ interface Props {
   onLogout: () => void
 }
 
-const NAV_BY_ROLE: Record<Role, { id: string; label: string; icon: any }[]> = {
+const NAV_BY_ROLE: Record<Role, { id: string; label: string; icon: typeof ShoppingCart }[]> = {
   caissier: [
     { id: 'caisse', label: 'Caisse', icon: ShoppingCart },
     { id: 'stock', label: 'Entrée stock', icon: Package },
@@ -24,11 +24,14 @@ const NAV_BY_ROLE: Record<Role, { id: string; label: string; icon: any }[]> = {
   responsable: [
     { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
     { id: 'produits', label: 'Produits', icon: Package },
+    { id: 'stock', label: 'Entrée stock', icon: Package },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'alertes', label: 'Alertes', icon: Bell },
   ],
   admin: [
     { id: 'dashboard', label: 'Vue globale', icon: LayoutDashboard },
+    { id: 'produits', label: 'Produits', icon: Package },
+    { id: 'stock', label: 'Entrée stock', icon: Package },
     { id: 'boutiques', label: 'Boutiques', icon: Store },
     { id: 'comptes', label: 'Comptes', icon: Users },
     { id: 'compta', label: 'Comptabilité', icon: BarChart3 },

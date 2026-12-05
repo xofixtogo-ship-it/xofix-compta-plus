@@ -1,35 +1,33 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Lock, User, Eye, EyeOff, ArrowRight, Shield } from 'lucide-react'
+import { Lock, Mail, Eye, EyeOff, ArrowRight, Shield } from 'lucide-react'
 import Particles from '../components/Particles'
-import { MOCK_USERS } from '../lib/mockData'
-import type { User as UserType } from '../lib/mockData'
+import { signIn } from '../lib/backend'
+import { isSupabaseConfigured } from '../lib/supabase'
+import type { User as UserType } from '../lib/types'
 
 interface Props {
   onLogin: (user: UserType) => void
 }
 
 export default function LoginPage({ onLogin }: Props) {
-  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     setLoading(true)
 
-    setTimeout(() => {
-      const account = MOCK_USERS[username.toLowerCase()]
-      if (account && account.password === password) {
-        onLogin(account.user)
-      } else {
-        setError('Identifiants incorrects')
-        setLoading(false)
-      }
-    }, 800)
+    try {
+      onLogin(await signIn(email, password))
+    } catch (loginError) {
+      setError(loginError instanceof Error ? loginError.message : 'Connexion impossible.')
+      setLoading(false)
+    }
   }
 
   return (
@@ -72,17 +70,17 @@ export default function LoginPage({ onLogin }: Props) {
           <form onSubmit={handleSubmit} className="relative space-y-5">
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-1.5 ml-1">
-                Identifiant
+                Adresse e-mail
               </label>
               <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-500" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-500" />
                 <input
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="admin / caissier1 / responsable1"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="vous@exemple.com"
                   className="input-glass pl-11"
-                  autoComplete="username"
+                  autoComplete="email"
                   required
                 />
               </div>
@@ -125,7 +123,7 @@ export default function LoginPage({ onLogin }: Props) {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !isSupabaseConfigured}
               className="btn-primary w-full flex items-center justify-center gap-2 mt-2"
             >
               {loading ? (
@@ -139,16 +137,15 @@ export default function LoginPage({ onLogin }: Props) {
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-white/10">
-            <p className="text-xs text-slate-500 text-center leading-relaxed">
-              <span className="text-slate-400">Comptes de démonstration :</span><br />
-              admin / 000000 &nbsp;•&nbsp; caissier1 / 123456 &nbsp;•&nbsp; responsable1 / 123456
+          {!isSupabaseConfigured && (
+            <p className="mt-5 text-xs text-amber-400 text-center leading-relaxed">
+              Backend non configuré. Ajoutez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY.
             </p>
-          </div>
+          )}
         </div>
 
         <p className="mt-6 text-center text-xs text-slate-600">
-          Sécurisé • Multi-boutiques • Agent intelligent
+          Accès sécurisé • Données réelles • Multi-boutiques
         </p>
       </motion.div>
     </div>
