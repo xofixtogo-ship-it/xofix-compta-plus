@@ -1,0 +1,112 @@
+import { useState } from 'react'
+import LoginPage from './pages/LoginPage'
+import Layout from './components/Layout'
+import CaissePage from './pages/CaissePage'
+import DashboardPage from './pages/DashboardPage'
+import ComptesPage from './pages/ComptesPage'
+import OfflineStatus from './components/OfflineStatus'
+import type { User } from './lib/mockData'
+import { Package, Users, Store, FileText, Settings, Lock } from 'lucide-react'
+
+function Placeholder({ title, icon: Icon, desc }: { title: string; icon: any; desc: string }) {
+  return (
+    <div className="max-w-lg mx-auto text-center py-20">
+      <div className="w-16 h-16 mx-auto rounded-2xl glass-strong flex items-center justify-center mb-4">
+        <Icon className="w-7 h-7 text-cyan-400" />
+      </div>
+      <h2 className="text-xl font-bold mb-2">{title}</h2>
+      <p className="text-sm text-slate-400">{desc}</p>
+      <p className="text-xs text-slate-600 mt-4">Module prêt pour connexion backend</p>
+    </div>
+  )
+}
+
+function StockBlocked() {
+  return (
+    <div className="max-w-md mx-auto text-center py-20">
+      <div className="w-16 h-16 mx-auto rounded-2xl glass-strong flex items-center justify-center mb-4 border border-amber-500/30">
+        <Lock className="w-7 h-7 text-amber-400" />
+      </div>
+      <h2 className="text-xl font-bold mb-2">Entrée de stock non autorisée</h2>
+      <p className="text-sm text-slate-400">
+        L’Administrateur n’a pas encore activé la permission « Entrée de stock » sur votre compte.
+        Contactez-le pour obtenir l’autorisation (elle peut être temporaire).
+      </p>
+    </div>
+  )
+}
+
+export default function App() {
+  const [user, setUser] = useState<User | null>(null)
+  const [activeTab, setActiveTab] = useState('')
+
+  const handleLogin = (u: User) => {
+    setUser(u)
+    if (u.role === 'caissier') setActiveTab('caisse')
+    else setActiveTab('dashboard')
+  }
+
+  const handleLogout = () => {
+    setUser(null)
+    setActiveTab('')
+  }
+
+  if (!user) {
+    return (
+      <>
+        <OfflineStatus />
+        <LoginPage onLogin={handleLogin} />
+      </>
+    )
+  }
+
+  const canDoStockEntry =
+    user.role === 'admin' ||
+    user.role === 'responsable' ||
+    (user.role === 'caissier' && user.canStockEntry === true)
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'caisse':
+        return <CaissePage />
+      case 'dashboard':
+        return <DashboardPage user={user} />
+      case 'stock':
+        return canDoStockEntry
+          ? <Placeholder title="Entrée de stock" icon={Package} desc="Scan, photo, OCR, embeddings et note de provenance — fonctionne offline" />
+          : <StockBlocked />
+      case 'produits':
+        return <Placeholder title="Gestion des produits" icon={Package} desc="Modification des fiches, photos, descriptions et embeddings" />
+      case 'analytics':
+        return <DashboardPage user={user} />
+      case 'alertes':
+        return <Placeholder title="Centre d’alertes" icon={FileText} desc="Alertes stock bas / rupture + notifications remises" />
+      case 'boutiques':
+        return <Placeholder title="Gestion des boutiques" icon={Store} desc="Création, logo, coordonnées, en-tête de facture" />
+      case 'comptes':
+        return <ComptesPage />
+      case 'compta':
+        return <Placeholder title="Comptabilité" icon={FileText} desc="Journaux, bilans, valorisation stock, corrections manuelles" />
+      case 'audit':
+        return <Placeholder title="Journal d’audit" icon={Settings} desc="Historique complet de toutes les actions sensibles" />
+      case 'profil':
+        return <Placeholder title="Mon profil" icon={Users} desc="Modification de la photo de profil uniquement" />
+      default:
+        return <DashboardPage user={user} />
+    }
+  }
+
+  return (
+    <>
+      <OfflineStatus />
+      <Layout
+        user={user}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        onLogout={handleLogout}
+      >
+        {renderContent()}
+      </Layout>
+    </>
+  )
+}

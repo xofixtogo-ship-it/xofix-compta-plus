@@ -1,0 +1,154 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+  
+  body {
+    @apply bg-navy-950 text-slate-100;
+    background-image: 
+      radial-gradient(ellipse 100% 80% at 50% -30%, rgba(34, 211, 238, 0.12), transparent),
+      radial-gradient(ellipse 60% 40% at 100% 0%, rgba(245, 158, 11, 0.06), transparent);
+    min-height: 100dvh;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.5);
+  }
+}
+
+@layer components {
+  /* ========== GLASSMORPHISM ========== */
+  .glass {
+    @apply bg-white/5 backdrop-blur-xl border border-white/10 shadow-glass;
+  }
+  
+  .glass-strong {
+    @apply bg-white/10 backdrop-blur-2xl border border-white/15 shadow-glass;
+  }
+  
+  .glass-card {
+    @apply glass rounded-2xl p-5 transition-all duration-300;
+  }
+  
+  .glass-card:hover {
+    @apply bg-white/[0.08] border-white/20 shadow-glow-cyan;
+  }
+
+  /* ========== BUTTONS ========== */
+  .btn-primary {
+    @apply relative overflow-hidden rounded-xl px-5 py-2.5 font-semibold text-navy-950
+           bg-gradient-to-r from-cyan-400 to-cyan-500 
+           shadow-glow-cyan transition-all duration-300
+           hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] hover:scale-[1.02]
+           active:scale-[0.98];
+  }
+  
+  .btn-gold {
+    @apply relative overflow-hidden rounded-xl px-5 py-2.5 font-semibold text-navy-950
+           bg-gradient-to-r from-gold-400 to-gold-500 
+           shadow-glow-gold transition-all duration-300
+           hover:shadow-[0_0_30px_rgba(245,158,11,0.5)] hover:scale-[1.02]
+           active:scale-[0.98];
+  }
+  
+  .btn-ghost {
+    @apply rounded-xl px-4 py-2.5 font-medium text-slate-300
+           border border-white/10 bg-white/5 backdrop-blur-md
+           transition-all duration-300
+           hover:bg-white/10 hover:text-white hover:border-white/20;
+  }
+
+  /* ========== INPUTS ========== */
+  .input-glass {
+    @apply w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3
+           text-slate-100 placeholder:text-slate-500
+           backdrop-blur-md transition-all duration-300
+           focus:border-cyan-400/50 focus:bg-white/10 focus:outline-none
+           focus:ring-2 focus:ring-cyan-400/20;
+  }
+
+  /* ========== SHINE EFFECT ========== */
+  .shine {
+    background: linear-gradient(
+      110deg,
+      transparent 25%,
+      rgba(255, 255, 255, 0.15) 50%,
+      transparent 75%
+    );
+    background-size: 200% 100%;
+    animation: shine 4s ease-in-out infinite;
+  }
+
+  /* ========== GLOW BORDER ========== */
+  .glow-border {
+    position: relative;
+  }
+  .glow-border::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.5), rgba(245, 158, 11, 0.3), rgba(34, 211, 238, 0.2));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* ========== PARTICLES CONTAINER ========== */
+  .particles-container {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .particle {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: rgba(34, 211, 238, 0.6);
+    border-radius: 50%;
+    animation: particle-float linear infinite;
+  }
+
+  @keyframes particle-float {
+    0% {
+      transform: translateY(100vh) scale(0);
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    90% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-10vh) scale(1);
+      opacity: 0;
+    }
+  }
+}
+
+/* Utility for text gradient */
+.text-gradient {
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-cyan-300 to-gold-400;
+}
