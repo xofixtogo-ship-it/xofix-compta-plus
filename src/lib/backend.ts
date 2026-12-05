@@ -111,6 +111,18 @@ export async function signIn(email: string, password: string): Promise<User> {
   }
 }
 
+export async function requestPasswordReset(email: string): Promise<void> {
+  const { error } = await requireSupabase().auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: `${window.location.origin}/?flow=recovery`,
+  })
+  throwOnError(error)
+}
+
+export async function updatePassword(password: string): Promise<void> {
+  const { error } = await requireSupabase().auth.updateUser({ password })
+  throwOnError(error)
+}
+
 export async function signOut() {
   const { error } = await requireSupabase().auth.signOut()
   throwOnError(error)

@@ -4,6 +4,7 @@ import Layout from './components/Layout'
 import CaissePage from './pages/CaissePage'
 import DashboardPage from './pages/DashboardPage'
 import ComptesPage from './pages/ComptesPage'
+import PasswordRecoveryPage from './pages/PasswordRecoveryPage'
 import ProductsPage from './pages/ProductsPage'
 import StockPage from './pages/StockPage'
 import OfflineStatus from './components/OfflineStatus'
@@ -46,6 +47,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('')
   const [loadingSession, setLoadingSession] = useState(isSupabaseConfigured)
   const [sessionError, setSessionError] = useState('')
+  const [passwordRecovery, setPasswordRecovery] = useState(
+    () => new URLSearchParams(window.location.search).get('flow') === 'recovery',
+  )
 
   useEffect(() => {
     if (!supabase) return
@@ -66,20 +70,14 @@ export default function App() {
       }
     }
 
-    void supabase.auth.getSession().then(({ data, error }) => {
+    const recoveryRedirect = new URLSearchParams(window.location.search).get('flow') === 'recovery'
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return
-      if (error) {
-        setSessionError(error.message)
+      if (event === 'PASSWORD_RECOVERY' || recoveryRedirect) {
+        setPasswordRecovery(true)
         setLoadingSession(false)
-      } else if (data.session) {
-        void loadProfile(data.session.user.id)
-      } else {
-        setLoadingSession(false)
+        return
       }
-    })
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!active) return
       if (!session) {
         setUser(null)
         setActiveTab('')
@@ -89,11 +87,42 @@ export default function App() {
       window.setTimeout(() => void loadProfile(session.user.id), 0)
     })
 
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return
+      if (error) {
+        setSessionError(error.message)
+        setLoadingSession(false)
+      } else if (data.session) {
+        if (recoveryRedirect) {
+          setPasswordRecovery(true)
+          setLoadingSession(false)
+        } else {
+          void loadProfile(data.session.user.id)
+        }
+      } else {
+        setLoadingSession(false)
+      }
+    })
+
     return () => {
       active = false
       subscription.unsubscribe()
     }
   }, [])
+
+  const handlePasswordUpdated = async () => {
+    if (!supabase) throw new Error('Le backend Supabase n’est pas configuré.')
+    const { data, error } = await supabase.auth.getSession()
+    if (error) throw error
+    if (!data.session) throw new Error('La session a expiré. Demande un nouveau lien de réinitialisation.')
+
+    const profile = await getProfile(data.session.user.id)
+    setUser(profile)
+    setActiveTab(profile.role === 'caissier' ? 'caisse' : 'dashboard')
+    setPasswordRecovery(false)
+    setSessionError('')
+    window.history.replaceState({}, document.title, window.location.pathname)
+  }
 
   const handleLogin = (u: User) => {
     setUser(u)
@@ -115,6 +144,10 @@ export default function App() {
 
   if (loadingSession) {
     return <div className="min-h-dvh flex items-center justify-center text-sm text-slate-400">Chargement de la session…</div>
+  }
+
+  if (passwordRecovery) {
+    return <PasswordRecoveryPage onComplete={handlePasswordUpdated} />
   }
 
   if (!user) {

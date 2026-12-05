@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Lock, Mail, Eye, EyeOff, ArrowRight } from 'lucide-react'
 import Particles from '../components/Particles'
-import { signIn } from '../lib/backend'
+import { requestPasswordReset, signIn } from '../lib/backend'
 import { isSupabaseConfigured } from '../lib/supabase'
 import type { User as UserType } from '../lib/types'
 
@@ -15,19 +15,35 @@ export default function LoginPage({ onLogin }: Props) {
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [resetMode, setResetMode] = useState(false)
   const [loading, setLoading] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+    setNotice('')
     setLoading(true)
 
     try {
+      if (resetMode) {
+        await requestPasswordReset(email)
+        setNotice('Si un compte correspond à cette adresse, un e-mail de réinitialisation a été envoyé.')
+        return
+      }
       onLogin(await signIn(email, password))
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : 'Connexion impossible.')
+    } finally {
       setLoading(false)
     }
+  }
+
+  const toggleResetMode = () => {
+    setResetMode((current) => !current)
+    setPassword('')
+    setError('')
+    setNotice('')
   }
 
   return (
@@ -86,30 +102,32 @@ export default function LoginPage({ onLogin }: Props) {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1.5 ml-1">
-                Mot de passe
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-500" />
-                <input
-                  type={showPass ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="input-glass pl-11 pr-11"
-                  autoComplete="current-password"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPass(!showPass)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition"
-                >
-                  {showPass ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
-                </button>
+            {!resetMode && (
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1.5 ml-1">
+                  Mot de passe
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-500" />
+                  <input
+                    type={showPass ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="input-glass pl-11 pr-11"
+                    autoComplete="current-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPass(!showPass)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition"
+                  >
+                    {showPass ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {error && (
               <motion.p
@@ -130,10 +148,25 @@ export default function LoginPage({ onLogin }: Props) {
                 <span className="w-5 h-5 border-2 border-navy-950/30 border-t-navy-950 rounded-full animate-spin" />
               ) : (
                 <>
-                  Se connecter
+                  {resetMode ? 'Envoyer le lien de réinitialisation' : 'Se connecter'}
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
+            </button>
+
+            {notice && (
+              <p role="status" aria-live="polite" className="text-sm text-emerald-300 text-center">
+                {notice}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={toggleResetMode}
+              disabled={loading || !isSupabaseConfigured}
+              className="w-full text-xs text-cyan-300 hover:text-cyan-200 disabled:opacity-50 transition"
+            >
+              {resetMode ? 'Retour à la connexion' : 'Mot de passe oublié ?'}
             </button>
           </form>
 

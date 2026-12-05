@@ -5,6 +5,7 @@ L’application utilise Supabase pour l’authentification et les données. Les 
 ## Fonctions raccordées
 
 - Connexion par adresse e-mail et mot de passe Supabase.
+- Réinitialisation du mot de passe par e-mail avec choix d’un nouveau mot de passe d’au moins 12 caractères.
 - Catalogue des produits et archivage sans effacer l’historique.
 - Entrées de stock contrôlées par le serveur et journalisées.
 - Caisse avec contrôle transactionnel du stock, reçu et déduction en une transaction.
@@ -66,9 +67,12 @@ npm run dev
 
 Pour Vercel, ajoutez ces deux variables dans **Project → Settings → Environment Variables** pour l’environnement Production, puis redéployez. Ne mettez jamais une clé `service_role`, un mot de passe de base de données ou un secret Supabase dans le code, GitHub ou une variable `VITE_*`.
 
+Dans **Authentication → URL Configuration** de Supabase, définissez la Site URL sur le domaine de production et ajoutez ce domaine aux Redirect URLs autorisées. Le lien « Mot de passe oublié ? » revient sur le domaine depuis lequel la demande a été faite.
+
 ## Comptes et sécurité
 
 - La création des comptes se fait dans Supabase Auth ; le profil et le rôle sont ajoutés dans `public.profiles`. La création de comptes employés dans l’interface n’est pas encore disponible.
+- Depuis l’écran de connexion, utilisez « Mot de passe oublié ? » puis le lien reçu par e-mail pour choisir votre mot de passe. Ne partagez jamais ce lien de récupération.
 - Les données sont protégées par Row Level Security. Les utilisateurs ne voient que leur boutique ; l’administrateur a accès aux boutiques de ce projet.
 - Les ventes sont créées par une fonction SQL transactionnelle : prix et stock sont relus côté serveur, le stock ne peut pas devenir négatif et une clé d’idempotence empêche les doubles ventes lors d’une nouvelle tentative.
 - L’application est destinée à une entreprise dans un projet Supabase dédié. N’ajoutez pas plusieurs entreprises au même projet.
